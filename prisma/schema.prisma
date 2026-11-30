@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+}
+
+model Account {
+  id            String @id @default(cuid())
+  serviceNumber String @unique
+  phone         String @unique
+  invoices      Invoice[]
+  comparisons   HistoricalConsumption[]
+  challenges    AccessChallenge[]
+  sessions      Session[]
+  reports       ConsumptionReport[]
+}
+
+model Invoice {
+  id                String @id @default(cuid())
+  accountId         String
+  account           Account @relation(fields: [accountId], references: [id])
+  year              Int
+  month             Int
+  previousReadingM3 Int
+  currentReadingM3  Int
+  rateMinorPerM3    Int
+  totalMinor        Int
+  paymentStatus     PaymentStatus
+  dueDate           DateTime @db.Date
+  isAtypical        Boolean @default(false)
+  reports           ConsumptionReport[]
+  @@unique([accountId, year, month])
+  @@unique([id, accountId])
+  @@index([accountId, paymentStatus])
+}
+
+enum PaymentStatus {
+  pending
+  paid
+}
+
+model HistoricalConsumption {
+  id        String @id @default(cuid())
+  accountId String
+  account   Account @relation(fields: [accountId], references: [id])
+  year      Int
+  month     Int
+  volumeM3  Int
+  @@unique([accountId, year, month])
+}
+
+model AccessChallenge {
+  id         String @id @default(cuid())
+  accountId  String
+  account    Account @relation(fields: [accountId], references: [id])
+  codeDigest String
+  expiresAt  DateTime
+  attempts   Int @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+  @@index([accountId, createdAt])
+}
+
+model Session {
+  id         String @id @default(cuid())
+  accountId  String
+  account    Account @relation(fields: [accountId], references: [id])
+  tokenDigest String @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  controls   EvaluationControl[]
+  @@index([accountId])
+}
+
+model ConsumptionReport {
+  id            String @id @default(cuid())
+  accountId     String
+  account       Account @relation(fields: [accountId], references: [id])
+  invoiceId     String
+  invoice       Invoice @relation(fields: [invoiceId, accountId], references: [id, accountId])
+  description   String @db.VarChar(300)
+  status        String @default("received")
+  submissionKey String
+  createdAt     DateTime @default(now())
+  @@unique([accountId, submissionKey])
+  @@index([accountId, invoiceId])
+}
+
+model EvaluationControl {
+  sessionId String
+  session   Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  operation String
+  delayMs   Int @default(0)
+  failure   String?
+  @@id([sessionId, operation])
+}
