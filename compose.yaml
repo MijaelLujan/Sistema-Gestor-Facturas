@@ -1,0 +1,48 @@
+name: codesoft
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: codesoft
+      POSTGRES_USER: codesoft
+      POSTGRES_PASSWORD: codesoft_local_dev
+    ports:
+      - '127.0.0.1:${DB_PORT:-54329}:5432'
+    volumes:
+      - codesoft_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U codesoft -d codesoft']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  prepare:
+    build:
+      context: .
+      target: tools
+    env_file: .env.local
+    environment:
+      DATABASE_URL: postgresql://codesoft:codesoft_local_dev@db:5432/codesoft?schema=codesoft
+      DIRECT_URL: postgresql://codesoft:codesoft_local_dev@db:5432/codesoft?schema=codesoft
+    command: ['sh', '-c', 'npm run db:migrate && npm run db:seed']
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    build:
+      context: .
+      target: runner
+    env_file: .env.local
+    environment:
+      DATABASE_URL: postgresql://codesoft:codesoft_local_dev@db:5432/codesoft?schema=codesoft
+      DIRECT_URL: postgresql://codesoft:codesoft_local_dev@db:5432/codesoft?schema=codesoft
+      APP_ORIGIN: http://127.0.0.1:3000
+      EVALUATION_ENABLED: 'false'
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+    restart: unless-stopped
+volumes:
+  codesoft_pgdata:
