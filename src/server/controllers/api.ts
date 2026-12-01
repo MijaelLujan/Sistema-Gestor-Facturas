@@ -20,15 +20,18 @@ import { createReport, getReport } from '@/server/services/reports';
 import { AppError } from '@/server/services/errors';
 import { evaluation } from '@/server/testing/evaluation';
 import { db } from '@/server/db/client';
+import { isAllowedOrigin } from '@/shared/lib/origin';
 
 export const SESSION_COOKIE = 'codesoft_session';
 export const CHALLENGE_COOKIE = 'codesoft_challenge';
-const cookieOptions = {
+const cookieOptions = (req: NextRequest) => ({
   httpOnly: true,
   sameSite: 'lax' as const,
   path: '/',
-  secure: process.env.APP_ORIGIN?.startsWith('https://') ?? false,
-};
+  secure:
+    req.nextUrl.protocol === 'https:' ||
+    Boolean(process.env.APP_ORIGIN?.trim().startsWith('https://')),
+});
 const ok = (data: unknown, status = 200) =>
   NextResponse.json({ data }, { status, headers: { 'Cache-Control': 'no-store' } });
 async function body(req: NextRequest) {
@@ -44,8 +47,7 @@ async function body(req: NextRequest) {
   }
 }
 function originGuard(req: NextRequest) {
-  const expected = process.env.APP_ORIGIN;
-  if (!expected || req.headers.get('origin') !== new URL(expected).origin)
+  if (!isAllowedOrigin(req.headers.get('origin'), req.url, process.env.APP_ORIGIN))
     throw new AppError(
       403,
       'ORIGIN_REJECTED',
@@ -63,7 +65,7 @@ export async function handleApi(req: NextRequest, path: string[]) {
       const { phone } = challengeInput.parse(await body(req));
       const { id, ...data } = await createChallenge(phone);
       const response = ok(data, 201);
-      response.cookies.set(CHALLENGE_COOKIE, id, { ...cookieOptions, maxAge: 600 });
+      response.cookies.set(CHALLENGE_COOKIE, id, { ...cookieOptions(req), maxAge: 600 });
       return response;
     }
     if (route === 'auth/challenge' && method === 'GET') {
@@ -89,7 +91,7 @@ export async function handleApi(req: NextRequest, path: string[]) {
       );
       const response = ok({ verified: true });
       response.cookies.set(SESSION_COOKIE, result.token, {
-        ...cookieOptions,
+        ...cookieOptions(req),
         expires: result.expiresAt,
       });
       response.cookies.delete(CHALLENGE_COOKIE);
