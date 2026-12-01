@@ -145,12 +145,14 @@
     z-index: 10;
   }
   .main {
-    grid-column: 2;
-    grid-row: 2;
     min-width: 0;
     padding: clamp(2rem, 3.5vw, 4rem);
     gap: 1.75rem;
     align-items: start;
+  }
+  .shell > .main {
+    grid-column: 2;
+    grid-row: 2;
   }
   .withNav {
     padding-bottom: 3rem;
@@ -224,6 +226,8 @@
     min-height: calc(100svh - 5.5rem);
   }
   .authIntro {
+    grid-column: 1;
+    grid-row: 1;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -286,6 +290,8 @@
     padding-top: 1rem;
   }
   .authMain {
+    grid-column: 2;
+    grid-row: 1;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -304,10 +310,6 @@
   }
   .authMain :global(.auth-hero) {
     display: none;
-  }
-  .authMain :global(.auth-form) > .actions {
-    margin-top: 0;
-    padding-top: 0.25rem;
   }
   .authMain :global(.auth-form) :global(.actions) {
     margin-top: 0;
@@ -399,6 +401,9 @@
     grid-column: 1;
     justify-self: start;
     margin: 0;
+  }
+  .main[data-view='report'] > :global(.report-confirmation) {
+    grid-column: 1/-1;
   }
 }
 @media (min-width: 1440px) {

@@ -176,8 +176,8 @@ function ReportForm({ invoice, back }: { invoice: InvoiceDto; back: string }) {
   }
   return (
     <>
-      <div className="stack">
-        <Button variant="ghost" disabled={busy} onClick={cancel}>
+      <div className="stack report-heading">
+        <Button className="cancel-report" variant="ghost" disabled={busy} onClick={cancel}>
           Cancelar
         </Button>
         <Heading
@@ -336,14 +336,16 @@ function Confirmation({ report, back }: { report: ReportDto; back: string }) {
     }
   }, [account.id, report.invoiceId]);
   return (
-    <>
-      <span className="success-mark">
-        <Icon name="check" size={32} />
-      </span>
-      <Heading
-        title="Reporte enviado"
-        description={`Se recibió tu solicitud de revisión del consumo de ${period(report.invoice).toLowerCase()}.`}
-      />
+    <div className="report-confirmation">
+      <div className="confirmation-heading">
+        <span className="success-mark">
+          <Icon name="check" size={32} />
+        </span>
+        <Heading
+          title="Reporte enviado"
+          description={`Se recibió tu solicitud de revisión del consumo de ${period(report.invoice).toLowerCase()}.`}
+        />
+      </div>
       <section className="card stack">
         <h2>Confirmación de recepción</h2>
         <dl className="data-list">
@@ -363,11 +365,13 @@ function Confirmation({ report, back }: { report: ReportDto; back: string }) {
         <hr className="rule" />
         <p className="description-text">{report.description}</p>
       </section>
-      <Notice tone="success">
-        Tu reporte quedó guardado. La recepción de la solicitud no significa que la revisión ya se
-        haya resuelto.
-      </Notice>
-      <ActionLink href={back}>Volver al historial</ActionLink>
-    </>
+      <div className="confirmation-actions stack-lg">
+        <Notice tone="success">
+          Tu reporte quedó guardado. La recepción de la solicitud no significa que la revisión ya se
+          haya resuelto.
+        </Notice>
+        <ActionLink href={back}>Volver al historial</ActionLink>
+      </div>
+    </div>
   );
 }

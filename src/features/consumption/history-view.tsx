@@ -1,4 +1,5 @@
 'use client';
+import type { CSSProperties } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { z } from 'zod';
 import { invoiceSchema, periodSchema } from '@/shared/contracts';
@@ -126,9 +127,14 @@ export function HistoryView() {
                   <strong>{invoice.volumeM3} m³</strong>
                   <span
                     className={`bar ${invoice.isAtypical ? 'atypical' : ''}`}
-                    style={{
-                      height: `${Math.max(16, (invoice.volumeM3 / Math.max(...rows.map((r) => r.volumeM3))) * 140)}px`,
-                    }}
+                    style={
+                      {
+                        '--bar-ratio': Math.max(
+                          0.08,
+                          invoice.volumeM3 / Math.max(...rows.map((r) => r.volumeM3)),
+                        ),
+                      } as CSSProperties
+                    }
                   />
                   <span className="month">
                     {months[invoice.month - 1].slice(0, 3)}
