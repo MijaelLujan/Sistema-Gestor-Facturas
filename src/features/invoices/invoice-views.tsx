@@ -19,6 +19,7 @@ import { InvoiceCard } from '@/components/ui/invoice-card';
 import { money, period, civilDate, comparison, months } from '@/shared/lib/format';
 import { safeReturn, withReturn } from '@/shared/lib/navigation';
 import { downloadInvoiceSummary } from './summary-export';
+import { PdfReportDemo } from './pdf-report-demo';
 const invoicesSchema = z.array(invoiceSchema);
 export function InvoicesView() {
   const account = useAccount();
@@ -120,12 +121,13 @@ export function InvoicesView() {
               variant="secondary"
               onClick={() => downloadInvoiceSummary(account.serviceNumber, rows)}
             >
-              Descargar resumen de facturas
+              Descargar resumen CSV
             </Button>
             <p className="help-text">
               Incluye todos los meses de la cuenta, su consumo, importe y estado de pago. Puedes
               abrirlo en una hoja de cálculo e imprimirlo. No sustituye un comprobante de pago.
             </p>
+            <PdfReportDemo serviceNumber={account.serviceNumber} />
           </>
         ) : (
           <Empty title="Aún no hay facturas">
@@ -207,6 +209,7 @@ export function DetailView({ id, from }: { id: string; from: string }) {
       <ActionLink href={withReturn(`/facturas/${invoice.id}/calculo`, back)}>
         Ver cómo se calcula
       </ActionLink>
+      <PdfReportDemo serviceNumber={account.serviceNumber} invoiceId={invoice.id} />
     </>
   );
 }

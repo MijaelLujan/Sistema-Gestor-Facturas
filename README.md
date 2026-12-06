@@ -100,6 +100,12 @@ La consulta separa las facturas en Por pagar, Pagadas y Todas, con contadores. E
 
 El historial abre con una tabla de texto de tamaño general y permite alternar con el gráfico conservando el mes seleccionado. El cálculo explica la equivalencia entre metros cúbicos y litros y el precio por unidad. Los códigos de acceso tienen cinco minutos de vigencia; se conservan los límites de intentos y reenvío. La entrega de WhatsApp continúa identificada como demostración.
 
+## Reporte PDF y WhatsApp de demostración
+
+En Mis facturas o en el detalle, Preparar reporte PDF abre la selección de una factura o de todas las de la cuenta. Se muestran el contenido y el destino Responsable de facturación. Simular descarga y envío presenta los pasos de preparación, descarga y envío automático por WhatsApp, seguidos de una confirmación explícitamente simulada.
+
+Este recorrido no genera un PDF, no descarga archivos, no abre WhatsApp, no usa un websocket y no envía mensajes ni crea registros de envío. Puede cancelarse cerrando la ventana. El resumen CSV es una función independiente y conserva su descarga real con ese formato indicado en el botón.
+
 ## Organización y diseño
 
 `src/app`: rutas y composición; `features`: formularios y vistas; `components`: controles y estructura; `shared/contracts`: schemas y DTO; `server/controllers`: HTTP; `server/services`: reglas y autorización; `server/db`: Prisma; `prisma`: modelo, migraciones y seed.
