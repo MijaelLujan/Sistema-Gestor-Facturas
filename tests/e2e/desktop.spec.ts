@@ -36,7 +36,7 @@ test('las ocho vistas aprovechan escritorio y el formulario permanece a la derec
   await page.getByRole('button', { name: 'Verificar código', exact: true }).click();
   await expect(page.getByRole('link', { name: /Mayo 2026/ })).toBeVisible();
   const summary = await page.getByRole('region', { name: 'Estado de cuenta' }).boundingBox();
-  const invoices = await page.getByRole('region', { name: 'Facturas recientes' }).boundingBox();
+  const invoices = await page.getByRole('region', { name: 'Tus facturas' }).boundingBox();
   expect(summary!.x + summary!.width).toBeLessThanOrEqual(invoices!.x);
   await capture('03-facturas-desktop');
   await page.getByRole('link', { name: /Mayo 2026/ }).click();

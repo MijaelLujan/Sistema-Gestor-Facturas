@@ -37,6 +37,10 @@ async function main() {
       },
     });
     const challenge = await auth.createChallenge(account.phone);
+    assert.ok(
+      Date.parse(challenge.expiresAt) - Date.now() > 290000,
+      'El código debe ofrecer cinco minutos de vigencia.',
+    );
     await assert.rejects(
       () => auth.createChallenge(account.phone),
       (e: unknown) => e instanceof AppError && e.status === 429,
@@ -156,8 +160,13 @@ async function main() {
   }
 }
 main().catch((error: unknown) => {
-  const url=new URL(process.env.DATABASE_URL!);
-  const message=error instanceof Error?`${error.name}: ${error.message}`:'Unknown error';
-  console.error('Integration failed:',message.replaceAll(process.env.DATABASE_URL!,'[connection]').replaceAll(decodeURIComponent(url.password),'[password]'));
+  const url = new URL(process.env.DATABASE_URL!);
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : 'Unknown error';
+  console.error(
+    'Integration failed:',
+    message
+      .replaceAll(process.env.DATABASE_URL!, '[connection]')
+      .replaceAll(decodeURIComponent(url.password), '[password]'),
+  );
   process.exitCode = 1;
 });

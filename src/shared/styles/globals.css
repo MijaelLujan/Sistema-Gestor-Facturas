@@ -450,6 +450,36 @@ tr[aria-current='true'] {
   display: grid;
   gap: 0.75rem;
 }
+.view-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.view-options > button {
+  flex: 1 1 7rem;
+  width: auto;
+}
+.history-table {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.history-table td,
+.history-table th {
+  padding: 0.5rem 0.25rem;
+  white-space: normal;
+}
+.month-choice {
+  min-height: 50px;
+  background: transparent;
+  border: 0;
+  padding: 0.5rem 0.25rem;
+  color: var(--primary);
+  text-align: left;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .history-range > div {
   display: grid;
   grid-template-columns: 1fr 1fr;

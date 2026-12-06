@@ -94,6 +94,12 @@ npm run build
 
 Cubren cálculo, autorización, límites del código, sesión, búsqueda, filtros, orden, historial, revisión, edición, descarte, borrador, respuesta perdida, reintentos, confirmación persistente y retorno. Las pruebas de componentes comprueban errores asociados y bloqueo durante envío. Verificar adicionalmente teclado, foco, zoom 200 %, texto ampliado y ancho 320 px.
 
+## Cambios derivados de las entrevistas
+
+La consulta separa las facturas en Por pagar, Pagadas y Todas, con contadores. El resumen descargable en CSV incluye todos los meses de la cuenta, consumo, importe, estado y vencimiento; se puede abrir e imprimir desde una hoja de cálculo y no sustituye un comprobante de pago.
+
+El historial abre con una tabla de texto de tamaño general y permite alternar con el gráfico conservando el mes seleccionado. El cálculo explica la equivalencia entre metros cúbicos y litros y el precio por unidad. Los códigos de acceso tienen cinco minutos de vigencia; se conservan los límites de intentos y reenvío. La entrega de WhatsApp continúa identificada como demostración.
+
 ## Organización y diseño
 
 `src/app`: rutas y composición; `features`: formularios y vistas; `components`: controles y estructura; `shared/contracts`: schemas y DTO; `server/controllers`: HTTP; `server/services`: reglas y autorización; `server/db`: Prisma; `prisma`: modelo, migraciones y seed.

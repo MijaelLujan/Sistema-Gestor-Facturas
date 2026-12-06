@@ -2,6 +2,7 @@ import 'server-only';
 import { db } from '@/server/db/client';
 import { digest, matches, randomToken } from '@/server/auth/crypto';
 import { AppError } from './errors';
+import { ACCESS_CODE_VALIDITY_SECONDS } from '@/shared/domain/access-policy';
 
 export async function createChallenge(phone: string) {
   if (process.env.AUTH_PROVIDER !== 'demo')
@@ -47,7 +48,7 @@ export async function createChallenge(phone: string) {
         data: { consumedAt: now },
       });
       const id = randomToken();
-      const expiresAt = new Date(now.getTime() + 120000);
+      const expiresAt = new Date(now.getTime() + ACCESS_CODE_VALIDITY_SECONDS * 1000);
       await tx.accessChallenge.create({
         data: { id, accountId: account.id, codeDigest: digest(`${id}:${code}`), expiresAt },
       });

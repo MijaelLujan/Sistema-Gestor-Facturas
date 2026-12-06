@@ -1,5 +1,5 @@
 'use client';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { z } from 'zod';
 import { invoiceSchema, periodSchema } from '@/shared/contracts';
@@ -10,6 +10,7 @@ import { period, monthKey, months, comparison } from '@/shared/lib/format';
 import { withReturn } from '@/shared/lib/navigation';
 const listSchema = z.array(invoiceSchema);
 export function HistoryView() {
+  const [view, setView] = useState<'table' | 'chart'>('table');
   const params = useSearchParams();
   const from = periodSchema.safeParse(params.get('from')).success ? params.get('from')! : '2026-03';
   const to = periodSchema.safeParse(params.get('to')).success ? params.get('to')! : '2026-05';
@@ -115,57 +116,86 @@ export function HistoryView() {
               <h2 id="chart-title">Consumo mensual</h2>
               <span className="small muted">m³</span>
             </div>
-            <div className="chart" aria-label="Selecciona un mes para consultar su consumo">
-              {rows.map((invoice) => (
-                <button
-                  key={invoice.id}
-                  className="chart-button"
-                  aria-pressed={selected?.id === invoice.id}
-                  aria-label={`${period(invoice)}, ${invoice.volumeM3} metros cúbicos${invoice.isAtypical ? ', consumo atípico' : ''}`}
-                  onClick={() => update({ month: monthKey(invoice) })}
-                >
-                  <strong>{invoice.volumeM3} m³</strong>
-                  <span
-                    className={`bar ${invoice.isAtypical ? 'atypical' : ''}`}
-                    style={
-                      {
-                        '--bar-ratio': Math.max(
-                          0.08,
-                          invoice.volumeM3 / Math.max(...rows.map((r) => r.volumeM3)),
-                        ),
-                      } as CSSProperties
-                    }
-                  />
-                  <span className="month">
-                    {months[invoice.month - 1].slice(0, 3)}
-                    {from.slice(0, 4) !== to.slice(0, 4) ? ` ${invoice.year}` : ''}
-                  </span>
-                </button>
-              ))}
+            <div className="view-options" role="group" aria-label="Presentación del historial">
+              <Button
+                variant={view === 'table' ? 'primary' : 'secondary'}
+                aria-pressed={view === 'table'}
+                onClick={() => setView('table')}
+              >
+                Tabla
+              </Button>
+              <Button
+                variant={view === 'chart' ? 'primary' : 'secondary'}
+                aria-pressed={view === 'chart'}
+                onClick={() => setView('chart')}
+              >
+                Gráfico
+              </Button>
             </div>
-            <p className="small muted">Las barras con rayas indican consumo atípico.</p>
-            <details>
-              <summary>Ver los valores en una tabla</summary>
-              <table>
-                <caption className="sr-only">Consumos del periodo consultado</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Periodo</th>
-                    <th scope="col">Consumo</th>
-                    <th scope="col">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((i) => (
-                    <tr key={i.id}>
-                      <th scope="row">{period(i)}</th>
-                      <td>{i.volumeM3} m³</td>
-                      <td>{i.isAtypical ? 'Atípico' : 'Habitual'}</td>
-                    </tr>
+            {view === 'chart' ? (
+              <>
+                <div className="chart" aria-label="Selecciona un mes para consultar su consumo">
+                  {rows.map((invoice) => (
+                    <button
+                      key={invoice.id}
+                      className="chart-button"
+                      aria-pressed={selected?.id === invoice.id}
+                      aria-label={`${period(invoice)}, ${invoice.volumeM3} metros cúbicos${invoice.isAtypical ? ', consumo atípico' : ''}`}
+                      onClick={() => update({ month: monthKey(invoice) })}
+                    >
+                      <strong>{invoice.volumeM3} m³</strong>
+                      <span
+                        className={`bar ${invoice.isAtypical ? 'atypical' : ''}`}
+                        style={
+                          {
+                            '--bar-ratio': Math.max(
+                              0.08,
+                              invoice.volumeM3 / Math.max(...rows.map((r) => r.volumeM3)),
+                            ),
+                          } as CSSProperties
+                        }
+                      />
+                      <span className="month">
+                        {months[invoice.month - 1].slice(0, 3)}
+                        {from.slice(0, 4) !== to.slice(0, 4) ? ` ${invoice.year}` : ''}
+                      </span>
+                    </button>
                   ))}
-                </tbody>
-              </table>
-            </details>
+                </div>
+                <p className="small muted">Las barras con rayas indican consumo atípico.</p>
+              </>
+            ) : (
+              <div className="table-wrap">
+                <table className="history-table">
+                  <caption className="sr-only">Consumos del periodo consultado</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Periodo</th>
+                      <th scope="col">Consumo</th>
+                      <th scope="col">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((i) => (
+                      <tr key={i.id} aria-current={selected?.id === i.id ? 'true' : undefined}>
+                        <th scope="row">
+                          <button
+                            className="month-choice"
+                            aria-pressed={selected?.id === i.id}
+                            onClick={() => update({ month: monthKey(i) })}
+                          >
+                            {period(i)}
+                          </button>
+                        </th>
+                        <td>{i.volumeM3} m³</td>
+                        <td>{i.isAtypical ? 'Atípico' : 'Habitual'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="help-text">Selecciona el nombre de un mes para abrir su detalle.</p>
+              </div>
+            )}
           </section>
           {selected ? (
             <section

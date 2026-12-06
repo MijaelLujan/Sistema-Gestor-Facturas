@@ -1,10 +1,12 @@
 'use client';
+import { useState } from 'react';
 import { z } from 'zod';
 import { useResource } from '@/features/common/use-resource';
 import { invoiceSchema, summarySchema, calculationSchema } from '@/shared/contracts';
 import { Heading, useAccount } from '@/components/layout/app-shell';
 import {
   ActionLink,
+  Button,
   Badge,
   Empty,
   ErrorState,
@@ -16,16 +18,24 @@ import {
 import { InvoiceCard } from '@/components/ui/invoice-card';
 import { money, period, civilDate, comparison, months } from '@/shared/lib/format';
 import { safeReturn, withReturn } from '@/shared/lib/navigation';
+import { downloadInvoiceSummary } from './summary-export';
 const invoicesSchema = z.array(invoiceSchema);
 export function InvoicesView() {
   const account = useAccount();
   const invoices = useResource('invoices', invoicesSchema);
   const balance = useResource('account/summary', summarySchema);
+  const [filter, setFilter] = useState<'pending' | 'paid' | 'all' | null>(null);
+  const rows = invoices.state.status === 'success' ? invoices.state.data : [];
+  const pendingCount = rows.filter((invoice) => invoice.paymentStatus === 'pending').length;
+  const activeFilter = filter ?? (pendingCount ? 'pending' : 'all');
+  const visible = rows.filter(
+    (invoice) => activeFilter === 'all' || invoice.paymentStatus === activeFilter,
+  );
   return (
     <>
       <Heading
         title="Mis facturas"
-        description={`Cuenta del servicio · ${account.serviceNumber}`}
+        description={`Cuenta del servicio · ${account.serviceNumber} · Celular +591 ${account.phone}`}
       />
       <div className="account-summary">
         {balance.state.status === 'loading' ? (
@@ -58,17 +68,64 @@ export function InvoicesView() {
         )}
       </div>
       <section className="stack recent-invoices" aria-labelledby="recent">
-        <h2 id="recent">Facturas recientes</h2>
+        <h2 id="recent">Tus facturas</h2>
         {invoices.state.status === 'loading' ? (
           <Loading label="Cargando facturas…" />
         ) : invoices.state.status === 'error' ? (
           <ErrorState message={invoices.state.error.message} retry={invoices.retry} />
         ) : invoices.state.data.length ? (
           <>
-            {invoices.state.data.slice(0, 3).map((invoice) => (
+            <div className="view-options" role="group" aria-label="Estado de las facturas">
+              <Button
+                variant={activeFilter === 'pending' ? 'primary' : 'secondary'}
+                aria-pressed={activeFilter === 'pending'}
+                onClick={() => setFilter('pending')}
+              >
+                Por pagar ({pendingCount})
+              </Button>
+              <Button
+                variant={activeFilter === 'paid' ? 'primary' : 'secondary'}
+                aria-pressed={activeFilter === 'paid'}
+                onClick={() => setFilter('paid')}
+              >
+                Pagadas ({rows.length - pendingCount})
+              </Button>
+              <Button
+                variant={activeFilter === 'all' ? 'primary' : 'secondary'}
+                aria-pressed={activeFilter === 'all'}
+                onClick={() => setFilter('all')}
+              >
+                Todas ({rows.length})
+              </Button>
+            </div>
+            <p className="muted" aria-live="polite">
+              {activeFilter === 'pending'
+                ? 'Facturas por pagar'
+                : activeFilter === 'paid'
+                  ? 'Facturas pagadas'
+                  : 'Todas las facturas'}{' '}
+              · {visible.length}
+            </p>
+            {!visible.length && <p>No hay facturas en este grupo.</p>}
+            {(activeFilter === 'pending' ? visible : visible.slice(0, 3)).map((invoice) => (
               <InvoiceCard key={invoice.id} invoice={invoice} from="/facturas" />
             ))}
-            <TextLink href="/buscar">Buscar facturas anteriores</TextLink>
+            {visible.length > 3 && (
+              <TextLink href={`/buscar?status=${activeFilter}&sort=newest`}>
+                Ver las {visible.length} facturas de este grupo
+              </TextLink>
+            )}
+            <TextLink href="/buscar">Buscar por mes o año</TextLink>
+            <Button
+              variant="secondary"
+              onClick={() => downloadInvoiceSummary(account.serviceNumber, rows)}
+            >
+              Descargar resumen de facturas
+            </Button>
+            <p className="help-text">
+              Incluye todos los meses de la cuenta, su consumo, importe y estado de pago. Puedes
+              abrirlo en una hoja de cálculo e imprimirlo. No sustituye un comprobante de pago.
+            </p>
           </>
         ) : (
           <Empty title="Aún no hay facturas">
@@ -210,6 +267,11 @@ export function CalculationView({ id, from }: { id: string; from: string }) {
           </div>
         </details>
       </section>
+      <Notice title="¿Qué significa m³?">
+        Un metro cúbico equivale a 1.000 litros de agua. En esta factura se registraron{' '}
+        {invoice.volumeM3} m³: {new Intl.NumberFormat('es-BO').format(invoice.volumeM3 * 1000)}{' '}
+        litros. Cada m³ cuesta {money(invoice.rateMinorPerM3)}.
+      </Notice>
       <section className="formula">
         <h2>2 · Importe por consumo</h2>
         <p className="small muted">Consumo × tarifa por m³</p>

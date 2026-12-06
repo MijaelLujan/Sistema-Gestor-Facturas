@@ -8,6 +8,7 @@ import { post, ApiError } from '@/shared/lib/http';
 import { safeReturn } from '@/shared/lib/navigation';
 import { Button, Field, Notice, TextLink, Icon, Loading } from '@/components/ui/ui';
 import { Heading } from '@/components/layout/app-shell';
+import { ACCESS_CODE_VALIDITY_SECONDS } from '@/shared/domain/access-policy';
 const verifiedSchema = z.object({ verified: z.boolean() });
 export function AccessForm({ next }: { next: string }) {
   const router = useRouter();
@@ -186,7 +187,7 @@ function VerifyFields({
           codeError ??
           (touched && code.length !== 6 ? 'Completa los 6 dígitos del código.' : undefined)
         }
-        help="Puedes pegar el código completo."
+        help={`Tienes ${ACCESS_CODE_VALIDITY_SECONDS / 60} minutos. Puedes pegar el código completo. Si vence, solicita otro sin volver a escribir tu celular.`}
       />
       <label className="check-row">
         <input
@@ -216,7 +217,12 @@ function VerifyFields({
             : 'El código venció. Solicita otro para continuar.'}
         </p>
       </div>
-      {resent && <Notice>Se preparó otro código. Su vigencia es de 2 minutos.</Notice>}
+      {resent && (
+        <Notice>
+          Se preparó otro código. Tienes {ACCESS_CODE_VALIDITY_SECONDS / 60} minutos para
+          ingresarlo.
+        </Notice>
+      )}
       {error && (
         <Notice tone="error" focus>
           {error}
