@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { z } from 'zod';
 import { useResource } from '@/features/common/use-resource';
 import { invoiceSchema, summarySchema, calculationSchema } from '@/shared/contracts';
@@ -20,18 +20,33 @@ import { money, period, civilDate, comparison, months } from '@/shared/lib/forma
 import { safeReturn, withReturn } from '@/shared/lib/navigation';
 import { downloadInvoiceSummary } from './summary-export';
 import { PdfReportDemo } from './pdf-report-demo';
+import { Pagination } from '@/components/ui/pagination';
+import { paginate } from '@/shared/lib/pagination';
 const invoicesSchema = z.array(invoiceSchema);
 export function InvoicesView() {
   const account = useAccount();
   const invoices = useResource('invoices', invoicesSchema);
   const balance = useResource('account/summary', summarySchema);
-  const [filter, setFilter] = useState<'pending' | 'paid' | 'all' | null>(null);
+  const params = useSearchParams();
+  const filter = params.get('status');
   const rows = invoices.state.status === 'success' ? invoices.state.data : [];
   const pendingCount = rows.filter((invoice) => invoice.paymentStatus === 'pending').length;
-  const activeFilter = filter ?? (pendingCount ? 'pending' : 'all');
+  const activeFilter = ['pending', 'paid', 'all'].includes(filter ?? '')
+    ? filter!
+    : pendingCount
+      ? 'pending'
+      : 'all';
   const visible = rows.filter(
     (invoice) => activeFilter === 'all' || invoice.paymentStatus === activeFilter,
   );
+  const pagination = paginate(visible, params.get('page'));
+  const origin = `/facturas?${params}`;
+  function setFilter(status: string) {
+    const next = new URLSearchParams(params);
+    next.set('status', status);
+    next.delete('page');
+    window.history.pushState(null, '', `/facturas?${next}`);
+  }
   return (
     <>
       <Heading
@@ -108,14 +123,19 @@ export function InvoicesView() {
               · {visible.length}
             </p>
             {!visible.length && <p>No hay facturas en este grupo.</p>}
-            {(activeFilter === 'pending' ? visible : visible.slice(0, 3)).map((invoice) => (
-              <InvoiceCard key={invoice.id} invoice={invoice} from="/facturas" />
+            {pagination.items.map((invoice) => (
+              <InvoiceCard key={invoice.id} invoice={invoice} from={origin} />
             ))}
-            {visible.length > 3 && (
-              <TextLink href={`/buscar?status=${activeFilter}&sort=newest`}>
-                Ver las {visible.length} facturas de este grupo
-              </TextLink>
-            )}
+            <Pagination
+              {...pagination}
+              label="facturas"
+              onPageChange={(page) => {
+                const next = new URLSearchParams(params);
+                next.set('status', activeFilter);
+                next.set('page', String(page));
+                window.history.pushState(null, '', `/facturas?${next}`);
+              }}
+            />
             <TextLink href="/buscar">Buscar por mes o año</TextLink>
             <Button
               variant="secondary"

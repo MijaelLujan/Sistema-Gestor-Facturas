@@ -8,6 +8,8 @@ import { Heading } from '@/components/layout/app-shell';
 import { Button, Empty, ErrorState, Field, Icon, Loading, Modal } from '@/components/ui/ui';
 import { InvoiceCard } from '@/components/ui/invoice-card';
 import { period } from '@/shared/lib/format';
+import { Pagination } from '@/components/ui/pagination';
+import { paginate } from '@/shared/lib/pagination';
 const listSchema = z.array(invoiceSchema);
 export function SearchView() {
   const params = useSearchParams();
@@ -22,9 +24,14 @@ export function SearchView() {
   const [suggestions, setSuggestions] = useState(false);
   const apiParams = new URLSearchParams(query);
   const resource = useResource(`invoices?${apiParams}`, listSchema);
+  const pagination = paginate(
+    resource.state.status === 'success' ? resource.state.data : [],
+    params.get('page'),
+  );
   const origin = `${pathname}?${params.toString()}`;
   function update(patch: Record<string, string>, replace = false) {
     const next = new URLSearchParams(window.location.search);
+    if (!('page' in patch)) next.delete('page');
     for (const [key, value] of Object.entries(patch)) {
       if (value) next.set(key, value);
       else next.delete(key);
@@ -37,6 +44,7 @@ export function SearchView() {
     const timer = setTimeout(() => {
       if (text !== query.q) {
         const next = new URLSearchParams(window.location.search);
+        next.delete('page');
         if (text.trim()) next.set('q', text.trim());
         else next.delete('q');
         window.history.replaceState(null, '', `/buscar?${next}`);
@@ -154,9 +162,14 @@ export function SearchView() {
                 ? ` · ${query.status === 'pending' ? 'Pendientes' : 'Pagadas'}`
                 : ''}
             </p>
-            {resource.state.data.map((invoice) => (
+            {pagination.items.map((invoice) => (
               <InvoiceCard key={invoice.id} invoice={invoice} from={origin} />
             ))}
+            <Pagination
+              {...pagination}
+              label="resultados"
+              onPageChange={(page) => update({ page: String(page) })}
+            />
           </section>
         ) : (
           <Empty

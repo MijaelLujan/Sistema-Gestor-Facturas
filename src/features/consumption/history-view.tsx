@@ -8,6 +8,8 @@ import { Heading } from '@/components/layout/app-shell';
 import { ActionLink, Badge, Button, Empty, ErrorState, Loading } from '@/components/ui/ui';
 import { period, monthKey, months, comparison } from '@/shared/lib/format';
 import { withReturn } from '@/shared/lib/navigation';
+import { Pagination } from '@/components/ui/pagination';
+import { paginate } from '@/shared/lib/pagination';
 const listSchema = z.array(invoiceSchema);
 export function HistoryView() {
   const [view, setView] = useState<'table' | 'chart'>('table');
@@ -20,6 +22,15 @@ export function HistoryView() {
   const { state, retry } = useResource(`consumption?${api}`, listSchema);
   function update(patch: Record<string, string>) {
     const next = new URLSearchParams(window.location.search);
+    if ('from' in patch || 'to' in patch || 'atypical' in patch) {
+      next.delete('page');
+      next.delete('month');
+    }
+    if ('page' in patch) next.delete('month');
+    if (patch.month) {
+      const index = rows.findIndex((invoice) => monthKey(invoice) === patch.month);
+      if (index >= 0) next.set('page', String(Math.floor(index / 6) + 1));
+    }
     for (const [key, value] of Object.entries(patch)) {
       if (value) next.set(key, value);
       else next.delete(key);
@@ -27,6 +38,7 @@ export function HistoryView() {
     window.history.pushState(null, '', `/historial?${next}`);
   }
   const rows = state.status === 'success' ? state.data : [];
+  const pagination = paginate(rows, params.get('page'), 6);
   const selected = rows.find((i) => monthKey(i) === month);
   const origin = `/historial?${params}`;
   return (
@@ -135,7 +147,7 @@ export function HistoryView() {
             {view === 'chart' ? (
               <>
                 <div className="chart" aria-label="Selecciona un mes para consultar su consumo">
-                  {rows.map((invoice) => (
+                  {pagination.items.map((invoice) => (
                     <button
                       key={invoice.id}
                       className="chart-button"
@@ -176,7 +188,7 @@ export function HistoryView() {
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((i) => (
+                    {pagination.items.map((i) => (
                       <tr key={i.id} aria-current={selected?.id === i.id ? 'true' : undefined}>
                         <th scope="row">
                           <button
@@ -196,6 +208,11 @@ export function HistoryView() {
                 <p className="help-text">Selecciona el nombre de un mes para abrir su detalle.</p>
               </div>
             )}
+            <Pagination
+              {...pagination}
+              label="consumos"
+              onPageChange={(page) => update({ page: String(page) })}
+            />
           </section>
           {selected ? (
             <section
